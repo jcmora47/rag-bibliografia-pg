@@ -1,0 +1,91 @@
+# =====================================================================
+# Laboratorio LLMOps — asistente RAG sobre la bibliografía del proyecto de grado
+# Cinco servicios, como en la guía del laboratorio: Ollama, MLflow, API, Prometheus y Grafana.
+# Con GPU NVIDIA:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# =====================================================================
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  mlflow:
+    build: ./mlflow
+    container_name: mlflow
+    command:
+      - mlflow
+      - server
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////mlflow-data/mlflow.db
+      - --artifacts-destination
+      - /mlflow-data/artifacts
+      - --allowed-hosts
+      - mlflow:5000,localhost:5000,127.0.0.1:5000
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - mlflow_data:/mlflow-data
+    restart: unless-stopped
+
+  api:
+    build: ./app
+    container_name: rag-api
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./app:/codigo
+      - ./corpus:/proyecto/corpus:ro
+      - ./prompts:/proyecto/prompts:ro
+      - ./evaluacion:/proyecto/evaluacion:ro
+      - ./datos:/datos
+      # PDFs de la bibliografía: SOLO LECTURA y fuera de git (derechos de autor)
+      - ${ARTICULOS_DIR:?Define ARTICULOS_DIR en el archivo .env}:/articulos:ro
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODELO_LLM: ${MODELO_LLM:-qwen2.5:3b}
+      MODELO_EMBEDDING: ${MODELO_EMBEDDING:-bge-m3}
+      PROMPT_POR_DEFECTO: ${PROMPT_POR_DEFECTO:-v2}
+    depends_on:
+      - ollama
+      - mlflow
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  mlflow_data:
+  prometheus_data:
+  grafana_data:

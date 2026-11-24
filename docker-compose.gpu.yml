@@ -1,0 +1,12 @@
+# Usa la GPU NVIDIA (p. ej. RTX 3070 Laptop) para Ollama a través de WSL2.
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# Con GPU conviene un modelo mayor: MODELO_LLM=qwen2.5:7b en el .env
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

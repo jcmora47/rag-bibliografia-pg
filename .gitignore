@@ -1,0 +1,12 @@
+.env
+datos/*
+!datos/.gitkeep
+*.pdf
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+desktop.ini
+Thumbs.db
+mlruns/
+mlartifacts/
