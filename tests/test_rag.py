@@ -71,6 +71,12 @@ def test_un_indice_por_modelo_y_prefijos(monkeypatch):
     assert rag.ruta_indice_activa().name == "bge-m3" and rag.prefijos() == ("", "")
 
 
+def test_encabezado_en_embedding():
+    f = {"referencia": "Bewley et al. (2016)", "titulo": "SORT", "texto": "Kalman"}
+    assert rag.texto_para_embedding(f, True).startswith("Bewley et al. (2016) — SORT")
+    assert rag.texto_para_embedding(f, False) == "Kalman"
+
+
 def test_recuperar_sin_indice(tmp_path, monkeypatch):
     import config
     monkeypatch.setattr(config, "RUTA_INDICE", tmp_path / "vacio")

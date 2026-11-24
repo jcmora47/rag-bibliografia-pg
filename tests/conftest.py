@@ -29,6 +29,9 @@ def vector_falso(texto: str) -> list[float]:
 
 
 class Resp:
+    status_code = 200
+    text = ""
+
     def __init__(self, data):
         self._d = data
 

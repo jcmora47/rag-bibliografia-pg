@@ -93,6 +93,7 @@ docker compose exec ollama ollama pull nomic-embed-text  # opcional: línea base
 | B. Versión del prompt | `base_v1_k4` contra `citas_v2_k4` | `cita_correcta`, `respuestas_sin_cita`, `abstencion_correcta` |
 | C. Preguntas sin evidencia | Preguntas 16 a 18 del CSV | `abstencion_correcta`: ¿se abstiene o inventa? |
 | D. Modelo de embeddings | `MODELO_EMBEDDING=nomic-embed-text` en `.env` → `docker compose up -d api` → `/indexar` → `evaluar.py --solo citas_v2_k4` | hit@k de `nomic` (solo inglés) contra `bge-m3` (multilingüe) |
+| F. Encabezado contextual | `ENCABEZADO_EN_EMBEDDING=false` (línea base) contra `true` → reindexar → `evaluar.py` | hit@k y MRR. Sin encabezado, la pregunta sobre SORT recuperaba artículos que *citan* SORT y no el artículo original |
 | E. Temperatura | Cambia `temperatura` en `evaluacion/configuraciones.yaml` | Variabilidad entre repeticiones |
 
 ## Entregables de la guía (Paso 32)
@@ -120,13 +121,13 @@ evaluacion/     preguntas.csv, configuraciones.yaml, evaluar.py
 grafana/        datasource + dashboard aprovisionados
 mlflow/ prometheus/
 datos/          índices por modelo de embeddings y resultados (fuera de git)
-tests/          pytest con Ollama simulado (19 pruebas)
+tests/          pytest con Ollama simulado (21 pruebas)
 docs/pitch.md   guion del pitch
 ```
 
 ## Validación
 
-- `pytest`: 19 pruebas con Ollama simulado (fragmentación, catálogo, prompts, citas, API, métricas, evaluación) y lectura de los 36 PDF reales.
+- `pytest`: 21 pruebas con Ollama simulado (fragmentación, catálogo, prompts, citas, API, métricas, evaluación) y lectura de los 36 PDF reales.
 - Prueba de extremo a extremo: API real más un Ollama simulado por HTTP, indexación de los 36 PDF (1.983 fragmentos, 19 s de lectura) y las 4 configuraciones de evaluación registradas en MLflow. Esta prueba encontró y corrigió dos errores del script de evaluación.
 - No se pudo probar aquí: la calidad real de `bge-m3` y `qwen2.5`, que requiere descargar los modelos en tu equipo.
 

@@ -56,6 +56,8 @@ services:
       MODELO_LLM: ${MODELO_LLM:-qwen2.5:3b}
       MODELO_EMBEDDING: ${MODELO_EMBEDDING:-bge-m3}
       PROMPT_POR_DEFECTO: ${PROMPT_POR_DEFECTO:-v2}
+      ENCABEZADO_EN_EMBEDDING: ${ENCABEZADO_EN_EMBEDDING:-true}
+      GIT_PYTHON_REFRESH: quiet
     depends_on:
       - ollama
       - mlflow

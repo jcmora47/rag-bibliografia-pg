@@ -64,7 +64,8 @@ def puntuar(pregunta: dict, r: dict) -> dict:
     fila = {"id": pregunta["id"], "tipo": pregunta["tipo"], "abstencion": r["abstencion"],
             "n_citas": len(r["citas"]), "citas_invalidas": len(r["citas_invalidas"]),
             "tokens_entrada": r["tokens_entrada"], "tokens_salida": r["tokens_salida"],
-            "duracion": r["duracion_total"], "similitud_max": max((f["similitud"] for f in r["fuentes"]), default=0)}
+            "duracion": r["duracion_total"], "similitud_max": max((f["similitud"] for f in r["fuentes"]), default=0),
+            "error": bool(r.get("error"))}
     if pregunta["tipo"] == "corpus":
         pos = next((i + 1 for i, d in enumerate(recuperados) if d in pregunta["fuentes"]), None)
         presentes = [bool(re.search(normalizar(c), texto)) for c in pregunta["conceptos"]]
@@ -82,7 +83,7 @@ def agregar(filas: list[dict]) -> dict:
     corp = [f for f in filas if f["tipo"] == "corpus"]
     fuera = [f for f in filas if f["tipo"] == "fuera"]
     media = lambda xs: float(statistics.fmean(xs)) if xs else 0.0  # noqa: E731
-    dur = sorted(f["duracion"] for f in filas)
+    dur = sorted(f["duracion"] for f in filas if not f["error"])
     return {
         "hit_at_k": media([f["hit"] for f in corp]),
         "mrr": media([f["rr"] for f in corp]),
@@ -94,6 +95,7 @@ def agregar(filas: list[dict]) -> dict:
         "citas_invalidas_total": float(sum(f["citas_invalidas"] for f in filas)),
         "tokens_entrada_medio": media([f["tokens_entrada"] for f in filas]),
         "tokens_salida_medio": media([f["tokens_salida"] for f in filas]),
+        "errores": float(sum(f["error"] for f in filas)),
         "latencia_media_s": media(dur),
         "latencia_p95_s": dur[min(len(dur) - 1, int(0.95 * len(dur)))] if dur else 0.0,
     }
@@ -109,14 +111,26 @@ def escribir_respuestas(ruta: Path, respuestas: list[dict]) -> None:
 
 
 # ------------------------------------------------------------------ ejecución
-def preguntar(pregunta: str, prompt: str, top_k: int, temperatura: float) -> dict:
-    t0 = time.perf_counter()
-    r = requests.post(f"{API}/preguntar", json={"pregunta": pregunta, "prompt": prompt, "top_k": top_k,
-                                                "temperatura": temperatura}, timeout=900)
-    r.raise_for_status()
-    d = r.json()
-    d["duracion_total"] = time.perf_counter() - t0
-    return d
+def preguntar(pregunta: str, prompt: str, top_k: int, temperatura: float, intentos: int = 2) -> dict:
+    """Llama a la API; reintenta una vez. Si falla, devuelve un resultado vacío marcado con 'error'."""
+    detalle = ""
+    for intento in range(intentos):
+        t0 = time.perf_counter()
+        try:
+            r = requests.post(f"{API}/preguntar", json={"pregunta": pregunta, "prompt": prompt, "top_k": top_k,
+                                                        "temperatura": temperatura}, timeout=900)
+            if r.status_code == 200:
+                d = r.json()
+                d["duracion_total"] = time.perf_counter() - t0
+                d["error"] = ""
+                return d
+            detalle = f"HTTP {r.status_code}: {r.text[:300]}"
+        except requests.RequestException as e:
+            detalle = str(e)
+        print(f"    ! intento {intento + 1} falló: {detalle}")
+        time.sleep(3)
+    return {"respuesta": "", "fuentes": [], "citas": [], "citas_invalidas": [], "abstencion": False,
+            "tokens_entrada": 0, "tokens_salida": 0, "duracion_total": 0.0, "error": detalle}
 
 
 def evaluar_configuracion(cfg: dict, preguntas: list[dict], temperatura: float, mlflow) -> dict:
@@ -125,7 +139,7 @@ def evaluar_configuracion(cfg: dict, preguntas: list[dict], temperatura: float, 
         r = preguntar(p["pregunta"], cfg["prompt"], cfg["top_k"], temperatura)
         f = puntuar(p, r)
         filas.append(f)
-        respuestas.append({**f, "pregunta": p["pregunta"], "respuesta": r["respuesta"],
+        respuestas.append({**f, "pregunta": p["pregunta"], "respuesta": r["respuesta"], "detalle_error": r["error"],
                            "recuperados": ",".join(x["doc_id"] for x in r["fuentes"]),
                            "esperados": "|".join(p["fuentes"])})
         print(f"  [{cfg['nombre']}] P{p['id']:>2} hit={f.get('hit', '-')!s:5} "
@@ -138,7 +152,8 @@ def evaluar_configuracion(cfg: dict, preguntas: list[dict], temperatura: float, 
                            "preguntas": len(preguntas)})
         indice = salud.get("indice")
         if isinstance(indice, dict):
-            mlflow.log_params({"indice_creado": indice["creado"], "indice_fragmentos": indice["fragmentos"]})
+            mlflow.log_params({"indice_creado": indice["creado"], "indice_fragmentos": indice["fragmentos"],
+                               "encabezado_en_embedding": indice.get("encabezado_en_embedding")})
         mlflow.log_metrics(m)
         with tempfile.TemporaryDirectory() as tmp:
             ruta = Path(tmp) / f"respuestas_{cfg['nombre']}.csv"

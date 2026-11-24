@@ -21,3 +21,6 @@ RUTA_INDICE = Path(os.getenv("RUTA_INDICE", "/datos/indice"))
 TAMANO_FRAGMENTO = int(os.getenv("TAMANO_FRAGMENTO", "1000"))      # caracteres
 SOLAPE_FRAGMENTO = int(os.getenv("SOLAPE_FRAGMENTO", "150"))
 LOTE_EMBEDDINGS = int(os.getenv("LOTE_EMBEDDINGS", "32"))
+# Antepone "referencia — título" a cada fragmento antes de calcular su embedding (contextual retrieval).
+# Así un fragmento del artículo original de SORT "sabe" que es de SORT. Requiere reindexar al cambiarlo.
+ENCABEZADO_EN_EMBEDDING = os.getenv("ENCABEZADO_EN_EMBEDDING", "true").lower() == "true"

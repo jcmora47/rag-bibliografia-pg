@@ -80,7 +80,8 @@ def health():
         estado["ollama"] = f"sin conexión: {e}"
     try:
         _, _, man = rag.cargar_indice()
-        estado["indice"] = {k: man[k] for k in ("creado", "documentos", "paginas", "fragmentos", "modelo_embedding")}
+        estado["indice"] = {k: man.get(k) for k in ("creado", "documentos", "paginas", "fragmentos", "modelo_embedding",
+                                                     "encabezado_en_embedding")}
     except FileNotFoundError:
         estado["indice"] = "no existe: ejecuta POST /indexar"
     return estado
@@ -121,7 +122,8 @@ def generar(pregunta: str, fragmentos: list[dict], temperatura: float, version_p
         "stream": False,
         "options": {"temperature": temperatura, "num_ctx": 6144, "seed": 1211},
     }, timeout=600)
-    r.raise_for_status()
+    if r.status_code >= 400:
+        raise RuntimeError(f"Ollama respondió {r.status_code}: {r.text[:500]}")
     d = r.json()
     gen_s = d.get("eval_duration", 0) / 1e9
     return {"respuesta": d["response"].strip(),

@@ -130,6 +130,14 @@ def fragmentar(documentos: list[dict], tamano: int = None, solape: int = None) -
 
 
 # --------------------------------------------------------------------------- embeddings
+def texto_para_embedding(fragmento: dict, con_encabezado: bool | None = None) -> str:
+    """Texto que se convierte en vector. El texto mostrado al LLM no cambia."""
+    con_encabezado = config.ENCABEZADO_EN_EMBEDDING if con_encabezado is None else con_encabezado
+    if not con_encabezado:
+        return fragmento["texto"]
+    return f"{fragmento['referencia']} — {fragmento['titulo']}\n{fragmento['texto']}"
+
+
 def crear_embeddings(textos: list[str], prefijo: str = "") -> np.ndarray:
     """Embeddings normalizados (norma 1) en lotes, vía /api/embed de Ollama."""
     vectores = []
@@ -154,13 +162,14 @@ def indexar(ruta_indice: Path = None, tamano: int = None, solape: int = None) ->
         raise FileNotFoundError(f"No hay PDFs del catálogo en {config.RUTA_ARTICULOS}")
     fragmentos = fragmentar(documentos, tamano, solape)
     t1 = time.perf_counter()
-    vectores = crear_embeddings([f["texto"] for f in fragmentos], prefijos()[0])
+    vectores = crear_embeddings([texto_para_embedding(f) for f in fragmentos], prefijos()[0])
     ruta_indice.mkdir(parents=True, exist_ok=True)
     np.save(ruta_indice / "embeddings.npy", vectores)
     (ruta_indice / "fragmentos.json").write_text(json.dumps(fragmentos, ensure_ascii=False), encoding="utf-8")
     manifiesto = {
         "creado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "modelo_embedding": config.MODELO_EMBEDDING,
+        "encabezado_en_embedding": config.ENCABEZADO_EN_EMBEDDING,
         "tamano_fragmento": tamano or config.TAMANO_FRAGMENTO,
         "solape": config.SOLAPE_FRAGMENTO if solape is None else solape,
         "documentos": resumen["documentos"], "paginas": resumen["paginas"], "fragmentos": len(fragmentos),

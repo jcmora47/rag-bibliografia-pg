@@ -8,7 +8,7 @@ import evaluar  # noqa: E402
 def r(respuesta, fuentes, citas, abst=False):
     return {"respuesta": respuesta, "fuentes": [{"doc_id": f, "similitud": 0.7} for f in fuentes],
             "citas": [{"doc_id": c} for c in citas], "citas_invalidas": [], "abstencion": abst,
-            "tokens_entrada": 100, "tokens_salida": 20, "duracion_total": 3.0}
+            "tokens_entrada": 100, "tokens_salida": 20, "duracion_total": 3.0, "error": ""}
 
 
 def test_preguntas_bien_formadas():
@@ -53,3 +53,17 @@ def test_csv_de_respuestas_con_filas_mixtas(tmp_path):
     evaluar.escribir_respuestas(tmp_path / "r.csv", filas)
     leidas = list(csv.DictReader(open(tmp_path / "r.csv", encoding="utf-8")))
     assert leidas[1]["abstencion_correcta"] == "True" and leidas[1]["hit"] == ""
+
+
+def test_error_de_api_no_detiene_la_evaluacion(monkeypatch):
+    class R:
+        status_code = 500
+        text = "Ollama respondió 500"
+    monkeypatch.setattr(evaluar.requests, "post", lambda *a, **k: R())
+    monkeypatch.setattr(evaluar.time, "sleep", lambda s: None)
+    res = evaluar.preguntar("x", "v2", 4, 0.0)
+    assert res["error"].startswith("HTTP 500")
+    p = {"id": "1", "tipo": "corpus", "fuentes": ["22"], "conceptos": ["kalman"]}
+    f = evaluar.puntuar(p, res)
+    assert f["error"] and not f["hit"]
+    assert evaluar.agregar([f])["errores"] == 1.0
