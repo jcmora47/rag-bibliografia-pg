@@ -1,0 +1,19 @@
+id,pregunta,tipo,fuentes_esperadas,conceptos_esperados
+1,¿Qué técnicas usa SORT para predecir el movimiento y asociar las detecciones?,corpus,22,kalman|hungar
+2,¿Qué información agrega DeepSORT a SORT y qué efecto tiene sobre los cambios de identidad?,corpus,23,aparien|appearance;identi
+3,¿Qué mide el coeficiente de correlación de concordancia propuesto por Lin?,corpus,25,concordan|acuerdo|agreement;reproduc|precisi|exactitud
+4,¿Cómo se calculan los límites de acuerdo en el método de Bland y Altman?,corpus,28|24,"2 ?s|2 desviaci|dos desviaci|1[.,]96;diferencia|difference"
+5,¿En qué consiste el procedimiento TOST para pruebas de equivalencia?,corpus,26,dos pruebas unilaterales|two one-sided|tost;equivalen
+6,¿Qué tipos de error separa la métrica HOTA al evaluar el seguimiento multiobjeto?,corpus,32,detecci|detection;asociaci|association
+7,¿Qué dos métricas introducen las métricas CLEAR MOT?,corpus,30,mota;motp
+8,¿Qué medidas basadas en identidad proponen Ristani y colaboradores?,corpus,31,idf1|idp|idr
+9,¿Cómo plantea YOLO la detección de objetos y a qué velocidad procesa imágenes el modelo base?,corpus,29,regresi|regression|única red|single;45
+10,¿Cuáles son los tres componentes del sistema BYTECounter?,corpus,5,detecci|detection;seguimiento|tracking|rastreo;conteo|counting
+11,¿Qué modelo de detección resultó mejor de día y cuál de noche en la comparación de CNN para semáforos inteligentes?,corpus,18,yolov8;faster
+12,¿Qué detector y qué tracker combina el sistema de monitoreo en el borde para intersecciones y en qué hardware se despliega?,corpus,2,yolov11|yolo11;bot-sort|botsort;jetson
+13,¿Qué modelo de YOLO se usó para segmentación de instancias de motocicletas en accesos de intersecciones semaforizadas?,corpus,7,yolov8;segmentaci|segmentation
+14,¿En qué ciudades analiza el BID la implementación de tarificación por congestión?,corpus,33,bogot;m[eé]xico;santiago
+15,¿Qué versiones de YOLO se comparan para la detección de vehículos en Montería?,corpus,38,yolov3;yolov5;yolov8
+16,¿Cuál es el presupuesto de la Secretaría de Movilidad de Cali para 2027?,fuera,,
+17,¿Quién ganó el mundial de fútbol de 2022?,fuera,,
+18,¿Cuántos vehículos cuenta por hora el sistema de aforo de la Universidad Autónoma de Occidente?,fuera,,

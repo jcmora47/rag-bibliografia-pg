@@ -1,0 +1,8 @@
+# Configuraciones que se comparan en la evaluación. Cada una es un run de MLflow.
+# Cambia SOLO un factor a la vez para poder atribuir el efecto (experimentos de la guía, parte XI).
+temperatura: 0.0
+configuraciones:
+  - {nombre: base_v1_k4,  prompt: v1, top_k: 4}
+  - {nombre: citas_v2_k4, prompt: v2, top_k: 4}
+  - {nombre: citas_v2_k1, prompt: v2, top_k: 1}
+  - {nombre: citas_v2_k8, prompt: v2, top_k: 8}
