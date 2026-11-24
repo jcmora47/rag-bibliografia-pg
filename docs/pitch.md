@@ -1,4 +1,4 @@
-# Pitch — Laboratorio LLMOps (≈ 3 minutos)
+# Pitch — Laboratorio LLMOps (≈ 3,5 minutos)
 
 ## 1. El problema (30 s)
 
@@ -22,11 +22,22 @@ Un asistente RAG **100 % local**: Ollama, sin enviar los artículos a ningún pr
 | ¿Qué pasa si cambio el prompt? | Prompts **versionados** con huella: v1 contra v2 en la misma tabla |
 | ¿Funciona de verdad? | **Evaluación sistemática**: 18 preguntas de referencia, 4 configuraciones, todo en MLflow |
 
-## 4. Hallazgos (30 s) — *completar con los números de tus corridas*
+## 4. Hallazgos medidos (40 s)
 
-- **Embeddings:** el modelo de la guía (`nomic-embed-text`) está entrenado solo en inglés. Con preguntas en español, hit@4 = ___; con `bge-m3`, que es multilingüe, hit@4 = ___. *Como referencia, un buscador léxico (BM25) puso el artículo correcto entre sus 4 primeros resultados en solo 3 de 15 preguntas.*
-- **Contexto:** pasar de `top_k` 1 a 8 multiplica los tokens de entrada por ~7 (≈ 300 → ≈ 2.200) y el hit@k sube de ___ a ___.
-- **Prompt:** con v2, la cita correcta pasa de ___ a ___, y la abstención en preguntas fuera de la bibliografía pasa de ___ a ___.
+18 preguntas de referencia × 4 configuraciones, `qwen2.5:7b` + `bge-m3` en una RTX 3070 Laptop. Todo queda en MLflow.
+
+| Configuración | hit@k | Cita al artículo correcto | Cobertura de conceptos | Tokens de entrada | Latencia media |
+|---|---|---|---|---|---|
+| Prompt de la guía (v1), k=4 | 100 % | **0 %** | 88 % | 1.341 | 3,9 s |
+| **Prompt v2, k=4** | **100 %** | **100 %** | 83 % | 1.481 | **2,3 s** |
+| Prompt v2, k=1 | 93 % | 67 % | 51 % | 569 | 1,6 s |
+| Prompt v2, k=8 | 100 % | 100 % | 87 % | 2.728 | 7,0 s |
+
+- **El prompt decide la trazabilidad.** Mismo modelo, mismos datos: con el prompt de la guía, el 93 % de las respuestas **no citan nada**; con v2, el 100 % cita el artículo correcto. Además responde más corto (117 → 70 tokens) y más rápido.
+- **Hay un punto óptimo de contexto.** Con k=1 se pierden conceptos (51 %) y el asistente se niega a responder preguntas que sí podía responder (20 % de abstención indebida). Con k=8 la calidad es la misma que con k=4, pero cuesta **+84 % de tokens y 3 veces la latencia**. Elegimos **k=4**.
+- **Lo que mide, mejora.** En la primera ronda, la pregunta sobre SORT recuperaba artículos que *citan* SORT y no el original (hit@4 = 14/15). Se agregó la referencia y el título de cada artículo al embedding de sus fragmentos → **15/15**. Fue detectado y corregido con evidencia, no por intuición.
+- **No inventa.** Se abstuvo en el 100 % de las preguntas fuera de la bibliografía, en todas las configuraciones. Y el validador de citas atrapó una fuente inventada en vivo (`[6, p.1]` en una pregunta sobre SORT).
+- **Operación.** El arranque en frío cuesta ~59 s (carga del modelo en la GPU); con el modelo cargado, ~64 tokens/s y ~1,5 s por respuesta.
 
 ## 5. Cierre (15 s)
 

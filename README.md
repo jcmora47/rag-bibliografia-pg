@@ -96,6 +96,19 @@ docker compose exec ollama ollama pull nomic-embed-text  # opcional: línea base
 | F. Encabezado contextual | `ENCABEZADO_EN_EMBEDDING=false` (línea base) contra `true` → reindexar → `evaluar.py` | hit@k y MRR. Sin encabezado, la pregunta sobre SORT recuperaba artículos que *citan* SORT y no el artículo original |
 | E. Temperatura | Cambia `temperatura` en `evaluacion/configuraciones.yaml` | Variabilidad entre repeticiones |
 
+## Resultados
+
+Ronda de evaluación con `qwen2.5:7b` + `bge-m3` (RTX 3070 Laptop) y encabezado contextual activado:
+
+| Configuración | hit@k | MRR | Cita correcta | Cobertura | Abstención correcta | Tokens entrada | Latencia media |
+|---|---|---|---|---|---|---|---|
+| base_v1_k4 | 1,00 | 0,97 | 0,00 | 0,88 | 1,00 | 1.341 | 3,9 s |
+| citas_v2_k4 | 1,00 | 0,97 | 1,00 | 0,83 | 1,00 | 1.481 | 2,3 s |
+| citas_v2_k1 | 0,93 | 0,93 | 0,67 | 0,51 | 1,00 | 569 | 1,6 s |
+| citas_v2_k8 | 1,00 | 0,97 | 1,00 | 0,87 | 1,00 | 2.728 | 7,0 s |
+
+Sin el encabezado contextual (primera ronda), hit@4 era 14/15: la pregunta sobre SORT recuperaba artículos que lo citan y no el original. Interpretación en `docs/pitch.md`.
+
 ## Entregables de la guía (Paso 32)
 
 | # | Evidencia | Dónde |
