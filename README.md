@@ -62,6 +62,9 @@ docker compose exec ollama ollama pull nomic-embed-text  # opcional: línea base
 | MLflow | http://localhost:5000 |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 (admin / admin) → carpeta **LLMOps** |
+| Ollama (solo para pruebas desde Windows) | http://localhost:11435 |
+
+**Si un puerto está ocupado** (`ports are not available`): Ollama de Docker usa el 11435 para no chocar con un Ollama instalado en Windows. MLflow usa el 5000, igual que el laboratorio de Airflow: apaga uno de los dos (`docker compose down` en su carpeta) o cambia `MLFLOW_PUERTO` en `.env`.
 
 ## Uso
 
